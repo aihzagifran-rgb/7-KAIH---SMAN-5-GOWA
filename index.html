@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard 7 KAIH - SMAN 5 Gowa (SMUDAMA)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- SheetJS (XLSX) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- PORTAL AUTH SCREEN (LOGIN / REGISTER SISWA & GURU) -->
+    <div id="authScreen" class="fixed inset-0 bg-slate-900/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-8 shadow-2xl space-y-6 text-center">
+            <div class="bg-emerald-100 text-emerald-800 w-16 h-16 rounded-2xl mx-auto flex items-center justify-center text-2xl shadow-inner">
+                <i class="fa-solid fa-seedling"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-extrabold text-slate-900">Portal 7 KAIH SMUDAMA</h2>
+                <p class="text-xs text-slate-500 mt-1">Sistem Pemantauan Karakter Anak Indonesia Hebat SMAN 5 Gowa</p>
+            </div>
+
+            <!-- Tab Pilihan Masuk -->
+            <div class="flex bg-slate-100 p-1 rounded-xl">
+                <button onclick="switchAuthTab('student')" id="tabStudent" class="flex-1 py-2 text-xs font-bold rounded-lg transition bg-white text-emerald-900 shadow-sm">Akun Siswa</button>
+                <button onclick="switchAuthTab('teacher')" id="tabTeacher" class="flex-1 py-2 text-xs font-bold rounded-lg transition text-slate-600">Akses Guru</button>
+            </div>
+
+            <!-- Form Siswa (Login / Register Mandiri) -->
+            <div id="studentAuthBox" class="space-y-3 text-left">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Username Siswa</label>
+                    <input type="text" id="regUsername" placeholder="Contoh: ahmad_fauzan" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Password Personal</label>
+                    <input type="password" id="regPassword" placeholder="••••••••" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+                <p class="text-[11px] text-slate-400 italic">*Jika akun belum ada, sistem akan otomatis mendaftarkannya saat pertama kali masuk.</p>
+                <button onclick="handleStudentLogin()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow transition text-sm">
+                    Masuk / Daftar Akun Siswa
+                </button>
+            </div>
+
+            <!-- Form Guru (PIN) -->
+            <div id="teacherAuthBox" class="space-y-3 text-left hidden">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">PIN Administrator / Guru</label>
+                    <input type="password" id="teacherPin" placeholder="Masukkan PIN (Default: 1234)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+                <button onclick="verifyTeacher()" class="w-full py-3 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl shadow transition text-sm">
+                    Masuk Pantauan Guru
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NAVBAR UTAMA -->
+    <header class="bg-emerald-800 text-white shadow-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-white/10 p-2 rounded-xl border border-white/20">
+                    <i class="fa-solid fa-seedling text-emerald-300 text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight tracking-wide">7 KAIH SMUDAMA</h1>
+                    <p class="text-xs text-emerald-200">SMAN 5 Gowa - Sulawesi Selatan</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-2 mt-2 sm:mt-0">
+                <button onclick="switchRole('student')" id="btnStudent" class="px-4 py-2 rounded-lg text-sm font-semibold transition bg-white text-emerald-900 shadow hidden">
+                    <i class="fa-solid fa-user-graduate mr-1.5"></i> Dashboard Siswa
+                </button>
+                <button onclick="switchRole('teacher')" id="btnTeacher" class="px-4 py-2 rounded-lg text-sm font-semibold transition bg-emerald-700/60 text-white hover:bg-emerald-700 hidden">
+                    <i class="fa-solid fa-chalkboard-user mr-1.5"></i> Pantauan Guru
+                </button>
+                <button onclick="logoutPortal()" class="px-3 py-2 rounded-lg text-sm font-semibold transition bg-rose-600/80 hover:bg-rose-600 text-white" title="Keluar">
+                    <i class="fa-solid fa-right-from-bracket"></i> Keluar
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- KONTEN UTAMA -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6">
+
+        <!-- ================= BAGIAN SISWA ================= -->
+        <section id="studentSection" class="space-y-6">
+            <div class="bg-gradient-to-r from-emerald-700 to-teal-800 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
+                <div class="absolute right-0 bottom-0 opacity-10 translate-x-4 translate-y-4">
+                    <i class="fa-solid fa-shield-cat text-9xl"></i>
+                </div>
+                <div class="relative z-10 max-w-2xl">
+                    <span id="welcomeUserBadge" class="bg-emerald-500/30 text-emerald-200 text-xs font-semibold px-3 py-1 rounded-full border border-emerald-400/30 inline-block mb-3">
+                        <i class="fa-solid fa-user text-amber-300 mr-1"></i> Akun: -
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-2">Selamat Datang, Kesatria SMUDAMA!</h2>
+                    <p class="text-emerald-100 text-sm leading-relaxed mb-4">
+                        Isi form harianmu secara jujur. Pantau riwayat progres harian dan skor personalmu di bawah ini.
+                    </p>
+                    
+                    <div class="bg-black/20 rounded-xl p-3 backdrop-blur-sm border border-white/10">
+                        <div class="flex justify-between text-xs mb-1 font-medium">
+                            <span>Quest Terpenuhi Hari Ini</span>
+                            <span id="questProgressText">0 / 7 Aspek</span>
+                        </div>
+                        <div class="w-full bg-white/20 rounded-full h-2.5 overflow-hidden">
+                            <div id="questProgressBar" class="bg-amber-400 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PESAN KHUSUS MOTIVASI JIKA SKOR DI BAWAH AMBANG BATAS (BARU) -->
+            <div id="motivationalBanner" class="hidden rounded-2xl p-5 border shadow-sm">
+                <div class="flex items-start space-x-3">
+                    <div id="motivationalIcon" class="text-2xl pt-0.5"><i class="fa-solid fa-hands-clapping"></i></div>
+                    <div>
+                        <h4 id="motivationalTitle" class="font-bold text-base">Tetap Semangat, Kesatria!</h4>
+                        <p id="motivationalText" class="text-xs mt-1 leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIWAYAT & GRAFIK PERSONAL SISWA BERDASARKAN TANGGAL (BARU) -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b pb-3 gap-3">
+                    <div>
+                        <h3 class="font-bold text-lg text-slate-900"><i class="fa-solid fa-chart-pie mr-2 text-emerald-600"></i>Riwayat & Grafik Personal Anda</h3>
+                        <p class="text-xs text-slate-500">Pilih tanggal pengisian untuk melihat rekap skor dan lencana harian Anda.</p>
+                    </div>
+                    <div>
+                        <select id="studentHistoryDateSelect" onchange="renderStudentHistoryByDate()" class="px-3 py-2 text-sm border border-slate-300 rounded-xl bg-slate-50 font-semibold focus:ring-2 focus:ring-emerald-500">
+                            <option value="">-- Pilih Tanggal Riwayat --</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="studentHistoryContent" class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                    <div class="h-64 flex items-center justify-center">
+                        <canvas id="studentRadarChart"></canvas>
+                    </div>
+                    <div class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <div class="flex justify-between items-center">
+                            <h4 class="font-bold text-sm text-slate-800">Detail Skor Harian:</h4>
+                            <div id="studentBadgeContainer" class="px-3 py-1 rounded-full text-xs font-bold shadow-sm">Belum Ada Data</div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-xs" id="studentScoreList">
+                            <span class="text-slate-400">Belum ada data di tanggal ini.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Identitas Singkat & Input Quest -->
+            <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nama Lengkap Siswa</label>
+                    <input type="text" id="studentName" placeholder="Contoh: Ahmad Fauzan" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nomor Induk / NISN</label>
+                    <input type="text" id="studentNISN" placeholder="Contoh: 12345" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Kelas / Asrama</label>
+                    <select id="studentClass" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <option value="">-- Pilih Kelas --</option>
+                        <option value="X-1">X-1 (Asrama)</option>
+                        <option value="X-2">X-2 (Asrama)</option>
+                        <option value="X-3">X-3 (Asrama)</option>
+                        <option value="XI-1">XI-1 (Asrama)</option>
+                        <option value="XI-2">XI-2 (Asrama)</option>
+                        <option value="XI-3">XI-3 (Asrama)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- FORM 7 KAIH -->
+            <form id="questForm" class="space-y-6" onsubmit="submitDailyQuest(event)">
+                <!-- 1. BANGUN PAGI -->
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+                    <div class="flex items-center space-x-3 mb-4 pb-3 border-b border-slate-100">
+                        <div class="bg-emerald-100 text-emerald-800 p-2.5 rounded-xl font-bold">01</div>
+                        <div><h3 class="font-bold text-base text-slate-900">Bangun Pagi</h3><p class="text-xs text-slate-500">Kedisiplinan waktu bangun harian[cite: 2].</p></div>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">1.1 Pukul berapa kamu bangun tidur hari ini?</label>
+                            <select name="q1_time" class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required>
+                                <option value="">-- Pilih Waktu Bangun --</option>
+                                <option value="4">Sebelum/saat waktu bangun asrama (04:30 - 05:01)</option>
+                                <option value="3">Pukul 05:01 - 05:30</option>
+                                <option value="2">Pukul 05:31 - 06:00</option>
+                                <option value="1">Lewat pukul 06:01</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">1.2 Bagaimana cara kamu bangun pagi ini?</label>
+                            <select name="q1_method" class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required>
+                                <option value="">-- Pilih Kondisi Bangun --</option>
+                                <option value="4">Bangun secara mandiri mendahului dering alarm</option>
+                                <option value="3">Bangun setelah alarm pertama</option>
+                                <option value="2">Dibangunkan teman/pengurus setelah bunyi alarm</option>
+                                <option value="1">Dibangunkan berkali-kali / sulit bangun</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">1.3 Bagaimana perasaanmu saat bangun pagi ini?</label>
+                            <select name="q1_feeling" class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required>
+                                <option value="">-- Pilih Perasaan --</option>
+                                <option value="4">Segar dan semangat</option>
+                                <option value="3">Cukup segar</option>
+                                <option value="2">Biasa saja / masih mengantuk</option>
+                                <option value="1">Sangat berat / lemas</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. TIDUR CEPAT -->
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+                    <div class="flex items-center space-x-3 mb-4 pb-3 border-b border-slate-100">
+                        <div class="bg-teal-100 text-teal-800 p-2.5 rounded-xl font-bold">02</div>
+                        <div><h3 class="font-bold text-base text-slate-900">Tidur Cepat</h3><p class="text-xs text-slate-500">Memastikan waktu istirahat yang cukup[cite: 3].</p></div>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">2.1 Pukul berapa kamu mematikan layar HP dan bersiap tidur tadi malam?</label>
+                            <select name="q2_time" class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required>
+                                <option value="">-- Pilih Waktu Tidur --</option>
+                                <option value="4">Sebelum atau tepat pukul 21:30</option>
+                                <option value="3">Pukul 21:31 - 22:00</option>
+                                <option value="2">Pukul 22:01 - 22:30</option>
+                                <option value="1">Lewat pukul 22:30</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">2.2 Bagaimana perlakuanmu terhadap gawai sebelum tidur tadi malam?</label>
+                            <select name="q2_gadget" class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required>
+                                <option value="">-- Pilih Kondisi Gawai --</option>
+                                <option value="4">Menjauhkan gawai minimal 30 menit sebelum tidur</option>
+                                <option value="3">Mematikan layar gawai tepat saat mau tidur</option>
+                                <option value="2">Ketiduran saat sedang memakai gawai</option>
+                                <option value="1">Begadang dengan bermain game / medsos</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">2.3 Berapa estimasi total jam tidur malammu?</label>
+                            <select name="q2_duration" class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required>
+                                <option value="">-- Pilih Durasi Tidur --</option>
+                                <option value="4">7 - 8 jam</option>
+                                <option value="3">6 - 7 jam</option>
+                                <option value="2">5 - 6 jam</option>
+                                <option value="1">Kurang dari 5 jam</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. BERIBADAH -->
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+                    <div class="flex items-center space-x-3 mb-4 pb-3 border-b border-slate-100">
+                        <div class="bg-blue-100 text-blue-800 p-2.5 rounded-xl font-bold">03</div>
+                        <div><h3 class="font-bold text-base text-slate-900">Beribadah</h3><p class="text-xs text-slate-500">Tingkat kelengkapan ibadah harian.</p></div>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">3.1 Bagaimana status kehadiran sholat berjamaah hari ini?</label>
+                            <select name="q3_prayer" class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required>
+                                <option value="">-- Pilih Status --</option>
+                                <option value="4">Hadir tepat waktu & berjamaah lengkap</option>
+                                <option value="3">Ada catatan Masbuk</option>
+                                <option value="2">Ada catatan Alfa 1-2 waktu sholat</option>
+                                <option value="1">Banyak yang terlewat / Alfa berat</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">3.2 Kendala utama jika sempat terlambat/terlewat sholat berjamaah?</label>
+                            <select name="q3_obstacle" class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required>
+                                <option value="">-- Pilih Kendala --</option>
+                                <option value="4">Tidak ada kendala</option>
+                                <option value="3">Terlambat karena kegiatan asrama / tugas padat</option>
+                                <option value="2">Kesiangan / ketiduran</option>
+                                <option value="1">Lupa / asyik dengan aktivitas pribadi</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">3.3 Bagaimana kualitas kekhusyukan sholat berjamaahmu hari ini?</label>
+                            <select name="q3_quality" class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required>
+                                <option value="">-- Pilih Kualitas --</option>
+                                <option value="4">Khusyuk, tenang, dan mengikuti rangkaian jamaah</option>
+                                <option value="3">Mengikuti jamaah lengkap, namun agak terburu-buru</option>
+                                <option value="2">Kurang fokus / terdistraksi</option>
+                                <option value="1">Terpaksa / tidak menikmati</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. BEROLAHRAGA -->
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+                    <div class="flex items-center space-x-3 mb-4 pb-3 border-b border-slate-100">
+                        <div class="bg-amber-100 text-amber-800 p-2.5 rounded-xl font-bold">04</div>
+                        <div><h3 class="font-bold text-base text-slate-900">Berolahraga</h3><p class="text-xs text-slate-500">Durasi dan kebugaran fisik harian.</p></div>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">4.1 Berapa menit kamu berolahraga / aktivitas fisik hari ini?</label>
+                            <select name="q4_duration" class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required>
+                                <option value="">-- Pilih Durasi --</option>
+                                <option value="4">30 menit atau lebih</option>
+                                <option value="3">20 - 29 menit</option>
+                                <option value="2">10 - 19 menit</option>
+                                <option value="1">Kurang dari 10 menit / tidak ada</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">4.2 Estimasi jumlah langkah harianmu</label>
+                            <select name="q4_steps" class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required>
+                                <option value="">-- Pilih Langkah --</option>
+                                <option value="4">7.000 langkah atau lebih</option>
+                                <option value="3">6.000 - 6.999 langkah</option>
+                                <option value="2">3.000 - 5.999 langkah</option>
+                                <option value="1">Kurang dari 3.000 langkah</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">4.3 Bagaimana kondisi tubuhmu setelah berolahraga?</label>
+                            <select name="q4_condition" class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required>
+                                <option value="">-- Pilih Kondisi --</option>
+                                <option value="4">Bugar dan bertenaga</option>
+                                <option value="3">Cukup bugar</option>
+                                <option value="2">Biasa saja</option>
+                                <option value="1">Sangat lelah / tidak berolahraga</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. MAKAN SEHAT DAN BERGIZI -->
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+                    <div class="flex items-center space-x-3 mb-4 pb-3 border-b border-slate-100">
+                        <div class="bg-rose-100 text-rose-800 p-2.5 rounded-xl font-bold">05</div>
+                        <div><h3 class="font-bold text-base text-slate-900">Makan Sehat dan Bergizi</h3><p class="text-xs text-slate-500">Pola dan gizi seimbang.</p></div>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">5.1 Kapan kamu makan hari ini secara tepat waktu?</label>
+                            <select name="q5_meals" class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required>
+                                <option value="">-- Pilih Jadwal --</option>
+                                <option value="4">Tiga waktu makan tepat waktu (Pagi, Siang, Malam)</option>
+                                <option value="3">Dua waktu makan tepat waktu</option>
+                                <option value="2">Satu waktu makan tepat waktu</option>
+                                <option value="1">Tidak teratur</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">5.2 Seberapa sering mengonsumsi makanan/minuman manis buatan atau fast food?</label>
+                            <select name="q5_junkfood" class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required>
+                                <option value="">-- Pilih Frekuensi --</option>
+                                <option value="4">Tidak pernah sama sekali</option>
+                                <option value="3">Mengonsumsi sedikit / porsi wajar</option>
+                                <option value="2">Mengonsumsi 2 kali / cukup sering</option>
+                                <option value="1">Sering mengandalkan junk food sepanjang hari</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">5.3 Berapa gelas air putih yang kamu minum hari ini?</label>
+                            <select name="q5_water" class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required>
+                                <option value="">-- Pilih Air Putih --</option>
+                                <option value="4">8 gelas atau lebih</option>
+                                <option value="3">6 - 7 gelas</option>
+                                <option value="2">4 - 5 gelas</option>
+                                <option value="1">Kurang dari 4 gelas</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6. GEMAR BELAJAR -->
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+                    <div class="flex items-center space-x-3 mb-4 pb-3 border-b border-slate-100">
+                        <div class="bg-purple-100 text-purple-800 p-2.5 rounded-xl font-bold">06</div>
+                        <div><h3 class="font-bold text-base text-slate-900">Gemar Belajar</h3><p class="text-xs text-slate-500">Literasi dan berpikir kritis.</p></div>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">6.1 Seberapa banyak hal baru yang kamu temukan dari pembelajaran hari ini?</label>
+                            <select name="q6_newthings" class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required>
+                                <option value="">-- Pilih --</option>
+                                <option value="4">Menemukan dan memahami 4 atau lebih hal baru</option>
+                                <option value="3">Menemukan dan memahami 3 hal baru</option>
+                                <option value="2">Menemukan dan memahami 1-2 hal baru</option>
+                                <option value="1">Tidak menemukan hal baru</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">6.2 Bagaimana cara kamu mengeksplorasi materi pelajaran secara mandiri?</label>
+                            <select name="q6_explore" class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required>
+                                <option value="">-- Pilih --</option>
+                                <option value="4">Mencari referensi tambahan buku/internet/video</option>
+                                <option value="3">Mengerjakan soal latihan tambahan</option>
+                                <option value="2">Membaca kembali catatan guru</option>
+                                <option value="1">Tidak pernah melakukan pendalaman mandiri</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">6.3 Bagaimana kebiasaanmu memanfaatkan pemantapan malam / SSC?</label>
+                            <select name="q6_ssc" class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required>
+                                <option value="">-- Pilih --</option>
+                                <option value="4">Selalu memanfaatkan dengan sungguh-sungguh & aktif</option>
+                                <option value="3">Memanfaatkan kegiatan dengan baik</option>
+                                <option value="2">Cenderung pasif / ketika diarahkan</option>
+                                <option value="1">Kurang memanfaatkan kesempatan</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">6.4 Berapa lama waktu membaca buku/bahan bacaan di luar kelas hari ini?</label>
+                            <select name="q6_reading" class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required>
+                                <option value="">-- Pilih Waktu --</option>
+                                <option value="4">Lebih dari 60 menit</option>
+                                <option value="3">31 - 60 menit</option>
+                                <option value="2">11 - 30 menit</option>
+                                <option value="1">0 - 10 menit</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">6.5 Bagaimana kebiasaanmu memastikan kebenaran informasi (hoaks/fakta)?</label>
+                            <select name="q6_factcheck" class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required>
+                                <option value="">-- Pilih --</option>
+                                <option value="4">Membandingkan beberapa sumber & berpikir kritis</option>
+                                <option value="3">Memeriksa sumber informasi</option>
+                                <option value="2">Langsung percaya tanpa memeriksa</option>
+                                <option value="1">Tidak pernah berusaha memeriksa</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7. BERMASYARAKAT -->
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+                    <div class="flex items-center space-x-3 mb-4 pb-3 border-b border-slate-100">
+                        <div class="bg-indigo-100 text-indigo-800 p-2.5 rounded-xl font-bold">07</div>
+                        <div><h3 class="font-bold text-base text-slate-900">Bermasyarakat</h3><p class="text-xs text-slate-500">Gotong royong dan sosial.</p></div>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">7.1 Apakah kamu melaksanakan tugas piket dengan tuntas?</label>
+                            <select name="q7_piket" class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required>
+                                <option value="">-- Pilih --</option>
+                                <option value="4">Melaksanakan ketiga tugas dengan tuntas & ikhlas</option>
+                                <option value="3">Melaksanakan 2 dari 3 tugas</option>
+                                <option value="2">Melaksanakan 1 tugas / mengeluh</option>
+                                <option value="1">Tidak melaksanakan tugas sama sekali</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">7.2 Apakah kamu berinteraksi dengan baik dan membantu orang lain hari ini?</label>
+                            <select name="q7_social" class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required>
+                                <option value="">-- Pilih --</option>
+                                <option value="4">Selalu</option>
+                                <option value="3">Sering</option>
+                                <option value="2">Kadang-kadang</option>
+                                <option value="1">Tidak pernah</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">7.3 Apakah ada inisiatif ekstra / membantu teman hari ini?</label>
+                            <select name="q7_initiative" class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required>
+                                <option value="">-- Pilih --</option>
+                                <option value="4">Terlibat aktif baksos / inisiatif luar biasa</option>
+                                <option value="3">Terlibat sekadar ikut-ikutan</option>
+                                <option value="2">Hadir namun pasif</option>
+                                <option value="1">Absen dari kegiatan sosial tanpa alasan</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">7.4 Jurnal Refleksi Bermasyarakat</label>
+                            <textarea name="q7_reflection" rows="3" placeholder="Ceritakan aksi nyata & perasaanmu..." class="w-full p-2.5 text-sm border rounded-lg bg-slate-50" required></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center pt-4">
+                    <button type="submit" class="w-full sm:w-auto px-8 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg transition">
+                        <i class="fa-solid fa-paper-plane mr-2"></i> Kirim Daily Quest Harian
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- ================= BAGIAN GURU (PANTAUAN REAL TIME & FILTER LENGKAP) ================= -->
+        <section id="teacherSection" class="space-y-6 hidden">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <span class="bg-blue-100 text-blue-800 text-xs font-semibold px-3 py-1 rounded-full">Dashboard Administrator / Guru</span>
+                    <h2 class="text-2xl font-bold text-slate-900 mt-1">Monitoring & Analitik Karakter Siswa (Real-Time)</h2>
+                    <p class="text-slate-500 text-sm">Data masuk secara otomatis saat siswa mengirimkan quest harian.</p>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-semibold text-sm shadow transition flex items-center">
+                        <i class="fa-solid fa-file-excel mr-2 text-lg"></i> Unduh Rekap Sesuai Filter
+                    </button>
+                    <button onclick="loadTeacherData()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl font-semibold text-sm transition flex items-center">
+                        <i class="fa-solid fa-rotate mr-2"></i> Refresh
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panel Filter Canggih Guru (Kelas, Aspek 7KAIH, Waktu) -->
+            <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Filter Kelompok Kelas</label>
+                    <select id="filterClass" onchange="applyTeacherFilters()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-slate-50">
+                        <option value="ALL">Semua Kelas</option>
+                        <option value="X-1">X-1 (Asrama)</option>
+                        <option value="X-2">X-2 (Asrama)</option>
+                        <option value="X-3">X-3(Asrama)</option>
+                        <option value="XI-1">XI-1 (Asrama)</option>
+                        <option value="XI-2">XI-2 (Asrama)</option>
+                        <option value="XI-3">XI-3 (Asrama)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Filter Aspek 7 KAIH</label>
+                    <select id="filterAspect" onchange="applyTeacherFilters()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-slate-50">
+                        <option value="ALL">Semua Aspek (Keseluruhan)</option>
+                        <option value="1">01. Bangun Pagi</option>
+                        <option value="2">02. Tidur Cepat</option>
+                        <option value="3">03. Beribadah</option>
+                        <option value="4">04. Berolahraga</option>
+                        <option value="5">05. Makan Sehat</option>
+                        <option value="6">06. Gemar Belajar</option>
+                        <option value="7">07. Bermasyarakat</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Filter Rentang Waktu</label>
+                    <select id="filterTime" onchange="applyTeacherFilters()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-slate-50">
+                        <option value="ALL">Semua Waktu (All-Time)</option>
+                        <option value="today">Hari Ini</option>
+                        <option value="yesterday">Kemarin</option>
+                        <option value="prev">Sebelumnya (Previous)</option>
+                    </select>
+                </div>
+                <div>
+                    <button onclick="resetTeacherFilters()" class="w-full px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-semibold transition">
+                        Reset Filter
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tabel Monitoring Real-Time -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <h3 class="font-bold text-base text-slate-800">Daftar Data Siswa Masuk (Real-Time)</h3>
+                    <div class="w-full sm:w-64">
+                        <input type="text" id="searchStudent" onkeyup="applyTeacherFilters()" placeholder="Cari nama atau NISN..." class="w-full px-3 py-1.5 text-sm border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse" id="teacherTable">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200">
+                                <th class="p-4">Waktu Real-Time</th>
+                                <th class="p-4">Nama & NISN</th>
+                                <th class="p-4">Kelas</th>
+                                <th class="p-4 text-center" id="thScoreHeader">Total Skor</th>
+                                <th class="p-4 text-center">Badge Kategori</th>
+                                <th class="p-4 text-center">Poin Sholat</th>
+                                <th class="p-4 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBodyData" class="text-sm divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL DETAIL -->
+    <div id="detailModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="font-bold text-lg text-slate-900" id="modalTitle">Detail Quest & Jurnal Siswa</h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="modalContent" class="space-y-3 text-sm text-slate-700"></div>
+            <div class="text-right pt-2">
+                <button onclick="closeModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg text-sm font-semibold">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+        &copy; 2026 SMAN 5 Gowa (SMUDAMA) &bull; Aplikasi Dashboard 7 KAIH Karakter Anak Indonesia Hebat
+    </footer>
+
+    <!-- FIREBASE & SKRIP UTAMA -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBUdzZX4iOQT5nmC4ebeihCADIDj5mxeck",
+            authDomain: "kaih-smudama.firebaseapp.com",
+            projectId: "kaih-smudama",
+            storageBucket: "kaih-smudama.firebasestorage.app",
+            messagingSenderId: "154290431693",
+            appId: "1:154290431693:web:e9e5da5df3834335222b84"
+        };
+
+        let db = null;
+        try {
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+        } catch (e) {
+            console.warn("Firebase belum dikonfigurasi. Menggunakan LocalStorage cadangan.");
+        }
+
+        window.allSubmissions = [];
+        window.currentLoggedInUser = null;
+        let studentRadarInstance = null;
+
+        // Kontrol Tab Auth Portal
+        window.switchAuthTab = function(tab) {
+            const tabStud = document.getElementById('tabStudent');
+            const tabTeach = document.getElementById('tabTeacher');
+            const boxStud = document.getElementById('studentAuthBox');
+            const boxTeach = document.getElementById('teacherAuthBox');
+
+            if(tab === 'student') {
+                tabStud.className = "flex-1 py-2 text-xs font-bold rounded-lg transition bg-white text-emerald-900 shadow-sm";
+                tabTeach.className = "flex-1 py-2 text-xs font-bold rounded-lg transition text-slate-600";
+                boxStud.classList.remove('hidden');
+                boxTeach.classList.add('hidden');
+            } else {
+                tabTeach.className = "flex-1 py-2 text-xs font-bold rounded-lg transition bg-white text-emerald-900 shadow-sm";
+                tabStud.className = "flex-1 py-2 text-xs font-bold rounded-lg transition text-slate-600";
+                boxTeach.classList.remove('hidden');
+                boxStud.classList.add('hidden');
+            }
+        }
+
+        // Login / Register Personal Siswa
+        window.handleStudentLogin = function() {
+            const u = document.getElementById('regUsername').value.trim().toLowerCase();
+            const p = document.getElementById('regPassword').value.trim();
+
+            if(!u || !p) {
+                alert("Mohon masukkan Username dan Password personal Anda!");
+                return;
+            }
+
+            let accounts = JSON.parse(localStorage.getItem('smudama_accounts') || '{}');
+            
+            if(accounts[u]) {
+                if(accounts[u] !== p) {
+                    alert("Password salah untuk username tersebut!");
+                    return;
+                }
+            } else {
+                // Buat akun baru otomatis jika belum ada
+                accounts[u] = p;
+                localStorage.setItem('smudama_accounts', JSON.stringify(accounts));
+                alert("Akun personal baru berhasil dibuat! Selamat datang di Portal 7 KAIH.");
+            }
+
+            window.currentLoggedInUser = u;
+            document.getElementById('authScreen').classList.add('hidden');
+            document.getElementById('btnStudent').classList.remove('hidden');
+            document.getElementById('btnTeacher').classList.add('hidden');
+            document.getElementById('welcomeUserBadge').innerHTML = `<i class="fa-solid fa-user text-amber-300 mr-1"></i> Akun: ${u}`;
+            
+            switchRole('student');
+            initStudentSession(u);
+        }
+
+        window.verifyTeacher = function() {
+            const pin = document.getElementById('teacherPin').value;
+            if(pin === "1234" || pin === "admin") {
+                document.getElementById('authScreen').classList.add('hidden');
+                document.getElementById('btnTeacher').classList.remove('hidden');
+                document.getElementById('btnStudent').classList.add('hidden');
+                switchRole('teacher');
+            } else {
+                alert("PIN Guru salah! Gunakan PIN default: 1234");
+            }
+        }
+
+        window.logoutPortal = function() {
+            window.currentLoggedInUser = null;
+            document.getElementById('authScreen').classList.remove('hidden');
+            document.getElementById('regUsername').value = '';
+            document.getElementById('regPassword').value = '';
+            document.getElementById('teacherPin').value = '';
+        }
+
+        window.switchRole = function(role) {
+            const studentSec = document.getElementById('studentSection');
+            const teacherSec = document.getElementById('teacherSection');
+
+            if(role === 'student') {
+                studentSec.classList.remove('hidden');
+                teacherSec.classList.add('hidden');
+            } else {
+                studentSec.classList.add('hidden');
+                teacherSec.classList.remove('hidden');
+                loadTeacherData();
+            }
+        }
+
+        // Inisialisasi Sesi Siswa (Ambil riwayat tanggal dan isi otomatis nama jika pernah input)
+        async function initStudentSession(username) {
+            let records = await fetchAllRecords();
+            let userRecords = records.filter(r => r.accountUser === username);
+
+            const dateSelect = document.getElementById('studentHistoryDateSelect');
+            dateSelect.innerHTML = '<option value="">-- Pilih Tanggal Riwayat --</option>';
+
+            if(userRecords.length > 0) {
+                // Urutkan dari terbaru
+                userRecords.sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp));
+                
+                // Ambil data nama/nisn terakhir agar siswa tidak perlu ketik ulang
+                document.getElementById('studentName').value = userRecords[0].name || '';
+                document.getElementById('studentNISN').value = userRecords[0].nisn || '';
+                document.getElementById('studentClass').value = userRecords[0].class || '';
+
+                userRecords.forEach(r => {
+                    let dStr = new Date(r.timestamp).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+                    dateSelect.innerHTML += `<option value="${r.timestamp}">${dStr} (Skor: ${r.totalScore} - ${r.category})</option>`;
+                });
+
+                // Otomatis tampilkan data hari terbaru
+                renderStudentHistoryObject(userRecords[0]);
+                dateSelect.value = userRecords[0].timestamp;
+            } else {
+                document.getElementById('studentHistoryContent').innerHTML = `<div class="col-span-2 text-center text-slate-400 py-6">Belum ada riwayat pengisian quest dari akun ini. Silakan isi form di bawah!</div>`;
+            }
+        }
+
+        window.renderStudentHistoryByDate = async function() {
+            const targetTs = document.getElementById('studentHistoryDateSelect').value;
+            if(!targetTs) return;
+
+            let records = await fetchAllRecords();
+            let found = records.find(r => r.accountUser === window.currentLoggedInUser && r.timestamp === targetTs);
+            if(found) {
+                renderStudentHistoryObject(found);
+            }
+        }
+
+        function renderStudentHistoryObject(r) {
+            const badgeContainer = document.getElementById('studentBadgeContainer');
+            let badgeStyle = "bg-emerald-100 text-emerald-800 border border-emerald-300";
+            if(r.category === "Membudaya") badgeStyle = "bg-indigo-100 text-indigo-800 border border-indigo-300";
+            else if(r.category === "Perlu Pembinaan") badgeStyle = "bg-rose-100 text-rose-800 border border-rose-300";
+            badgeContainer.className = `px-3 py-1 rounded-full text-xs font-bold shadow-sm ${badgeStyle}`;
+            badgeContainer.innerHTML = `<i class="fa-solid fa-award mr-1"></i> ${r.category} (Total: ${r.totalScore})`;
+
+            const scoreList = document.getElementById('studentScoreList');
+            scoreList.innerHTML = `
+                <div>&bull; Bangun Pagi: <b>${r.scores.score1}/12</b></div>
+                <div>&bull; Tidur Cepat: <b>${r.scores.score2}/12</b></div>
+                <div>&bull; Beribadah: <b>${r.scores.score3}/12</b></div>
+                <div>&bull; Berolahraga: <b>${r.scores.score4}/12</b></div>
+                <div>&bull; Makan Sehat: <b>${r.scores.score5}/12</b></div>
+                <div>&bull; Gemar Belajar: <b>${r.scores.score6}/20</b></div>
+                <div>&bull; Bermasyarakat: <b>${r.scores.score7}/12</b></div>
+            `;
+
+            // Cek ambang batas pesan khusus motivasi (di bawah badge Berkembang / < 75)
+            const banner = document.getElementById('motivationalBanner');
+            const motTitle = document.getElementById('motivationalTitle');
+            const motText = document.getElementById('motivationalText');
+            
+            if(r.totalScore < 75) {
+                banner.classList.remove('hidden');
+                banner.className = "rounded-2xl p-5 border shadow-sm bg-amber-50 border-amber-200 text-amber-900";
+                motTitle.innerText = "Tetap Semangat & Terus Tingkatkan Progresmu!";
+                motText.innerText = `Skor personalmu saat ini adalah ${r.totalScore}. Jangan berkecil hati, setiap hari adalah kesempatan baru untuk menjadi Kesatria SMUDAMA yang lebih hebat. Mari tingkatkan kedisiplinan ibadah dan kebiasaan baikmu besok!`;
+            } else {
+                banner.classList.remove('hidden');
+                banner.className = "rounded-2xl p-5 border shadow-sm bg-emerald-50 border-emerald-200 text-emerald-900";
+                motTitle.innerText = "Luar Biasa! Pertahankan Konsistensimu!";
+                motText.innerText = `Skor personalmu ${r.totalScore} (${r.category}). Pertahankan semangat juangmu sebagai teladan telenta unggul SMAN 5 Gowa!`;
+            }
+
+            const ctx = document.getElementById('studentRadarChart').getContext('2d');
+            if(studentRadarInstance) studentRadarInstance.destroy();
+            studentRadarInstance = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['Bangun Pagi', 'Tidur Cepat', 'Beribadah', 'Berolahraga', 'Makan Sehat', 'Gemar Belajar', 'Bermasyarakat'],
+                    datasets: [{
+                        label: 'Skor Aspek Tanggal Ini',
+                        data: [r.scores.score1, r.scores.score2, r.scores.score3, r.scores.score4, r.scores.score5, r.scores.score6, r.scores.score7],
+                        backgroundColor: 'rgba(16, 185, 129, 0.25)',
+                        borderColor: '#059669',
+                        pointBackgroundColor: '#047857'
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        // Live Progress Bar Form
+        const formElements = document.querySelectorAll('#questForm select, #questForm textarea');
+        formElements.forEach(el => {
+            el.addEventListener('change', updateProgress);
+            el.addEventListener('input', updateProgress);
+        });
+
+        function updateProgress() {
+            let filled = 0;
+            const aspects = ['q1_time', 'q2_time', 'q3_prayer', 'q4_duration', 'q5_meals', 'q6_newthings', 'q7_piket'];
+            aspects.forEach(asp => {
+                const elem = document.querySelector(`[name="${asp}"]`);
+                if(elem && elem.value !== "") filled++;
+            });
+            const pct = (filled / 7) * 100;
+            document.getElementById('questProgressBar').style.width = pct + '%';
+            document.getElementById('questProgressText').innerText = `${filled} / 7 Aspek Terisi`;
+        }
+
+        // Submit Form Harian Siswa
+        window.submitDailyQuest = async function(e) {
+            e.preventDefault();
+            const name = document.getElementById('studentName').value.trim();
+            const nisn = document.getElementById('studentNISN').value.trim();
+            const cls = document.getElementById('studentClass').value;
+
+            if(!name || !nisn || !cls) {
+                alert("Mohon lengkapi Nama, NISN, dan Kelas terlebih dahulu!");
+                return;
+            }
+
+            const fd = new FormData(e.target);
+            
+            const score1 = parseInt(fd.get('q1_time')) + parseInt(fd.get('q1_method')) + parseInt(fd.get('q1_feeling'));
+            const score2 = parseInt(fd.get('q2_time')) + parseInt(fd.get('q2_gadget')) + parseInt(fd.get('q2_duration'));
+            const score3 = parseInt(fd.get('q3_prayer')) + parseInt(fd.get('q3_obstacle')) + parseInt(fd.get('q3_quality'));
+            const score4 = parseInt(fd.get('q4_duration')) + parseInt(fd.get('q4_steps')) + parseInt(fd.get('q4_condition'));
+            const score5 = parseInt(fd.get('q5_meals')) + parseInt(fd.get('q5_junkfood')) + parseInt(fd.get('q5_water'));
+            const score6 = parseInt(fd.get('q6_newthings')) + parseInt(fd.get('q6_explore')) + parseInt(fd.get('q6_ssc')) + parseInt(fd.get('q6_reading')) + parseInt(fd.get('q6_factcheck'));
+            const score7 = parseInt(fd.get('q7_piket')) + parseInt(fd.get('q7_social')) + parseInt(fd.get('q7_initiative'));
+
+            const totalScore = score1 + score2 + score3 + score4 + score5 + score6 + score7;
+
+            let category = "Berkembang";
+            if(totalScore >= 100) category = "Membudaya";
+            else if(totalScore >= 75) category = "Berkembang";
+            else if(totalScore >= 50) category = "Mulai Tumbuh";
+            else category = "Perlu Pembinaan";
+
+            let prayerStatus = fd.get('q3_prayer');
+            let violationPoints = 0;
+            if(prayerStatus === "3") violationPoints = 1;
+            if(prayerStatus === "2") violationPoints = 2;
+            if(prayerStatus === "1") violationPoints = 4;
+
+            const dataRecord = {
+                timestamp: new Date().toISOString(),
+                accountUser: window.currentLoggedInUser,
+                name, nisn, class: cls,
+                scores: { score1, score2, score3, score4, score5, score6, score7 },
+                totalScore,
+                category,
+                violationPoints,
+                reflection: fd.get('q7_reflection')
+            };
+
+            try {
+                if(db) {
+                    await addDoc(collection(db, "daily_quests"), dataRecord);
+                } else {
+                    let localData = JSON.parse(localStorage.getItem('smudama_7kaih') || '[]');
+                    localData.push(dataRecord);
+                    localStorage.setItem('smudama_7kaih', JSON.stringify(localData));
+                }
+                
+                confetti({ particleCount: 140, spread: 80, origin: { y: 0.6 } });
+                alert("Daily Quest berhasil dikirim secara real-time! Riwayat dan grafik personal Anda telah diperbarui.");
+                
+                initStudentSession(window.currentLoggedInUser);
+                e.target.reset();
+                document.getElementById('questProgressBar').style.width = '0%';
+                document.getElementById('questProgressText').innerText = '0 / 7 Aspek Terisi';
+            } catch (err) {
+                console.error("Gagal menyimpan:", err);
+                alert("Terjadi kesalahan saat menyimpan data.");
+            }
+        }
+
+        async function fetchAllRecords() {
+            let records = [];
+            try {
+                if(db) {
+                    const qSnap = await getDocs(collection(db, "daily_quests"));
+                    qSnap.forEach(doc => records.push(doc.data()));
+                } else {
+                    records = JSON.parse(localStorage.getItem('smudama_7kaih') || '[]');
+                }
+            } catch(e) {
+                records = JSON.parse(localStorage.getItem('smudama_7kaih') || '[]');
+            }
+            return records;
+        }
+
+        // PANTAUAN GURU (REAL TIME & FILTER LENGKAP)
+        window.loadTeacherData = async function() {
+            window.allSubmissions = await fetchAllRecords();
+            applyTeacherFilters();
+        }
+
+        window.applyTeacherFilters = function() {
+            const classFilter = document.getElementById('filterClass').value;
+            const aspectFilter = document.getElementById('filterAspect').value;
+            const timeFilter = document.getElementById('filterTime').value;
+            const searchKeyword = document.getElementById('searchStudent').value.toLowerCase();
+
+            let filtered = window.allSubmissions.filter(r => {
+                const matchClass = (classFilter === 'ALL' || r.class === classFilter);
+                const matchSearch = (r.name.toLowerCase().includes(searchKeyword) || r.nisn.toLowerCase().includes(searchKeyword));
+                
+                // Filter Waktu (Hari Ini, Kemarin, Previous / Sebelumnya)
+                let rDate = new Date(r.timestamp);
+                let today = new Date();
+                let isToday = rDate.toDateString() === today.toDateString();
+                
+                let yesterday = new Date();
+                yesterday.setDate(today.getDate() - 1);
+                let isYesterday = rDate.toDateString() === yesterday.toDateString();
+
+                let matchTime = true;
+                if(timeFilter === 'today') matchTime = isToday;
+                else if(timeFilter === 'yesterday') matchTime = isYesterday;
+                else if(timeFilter === 'prev') matchTime = (!isToday && !isYesterday);
+
+                return matchClass && matchSearch && matchTime;
+            });
+
+            renderTeacherTable(filtered, aspectFilter);
+        }
+
+        window.resetTeacherFilters = function() {
+            document.getElementById('filterClass').value = 'ALL';
+            document.getElementById('filterAspect').value = 'ALL';
+            document.getElementById('filterTime').value = 'ALL';
+            document.getElementById('searchStudent').value = '';
+            applyTeacherFilters();
+        }
+
+        function renderTeacherTable(records, aspectFilter) {
+            const tbody = document.getElementById('tableBodyData');
+            const scoreHeader = document.getElementById('thScoreHeader');
+            
+            if(aspectFilter === 'ALL') {
+                scoreHeader.innerText = "Total Skor";
+            } else {
+                scoreHeader.innerText = `Skor Aspek ${aspectFilter}`;
+            }
+
+            tbody.innerHTML = '';
+            if(records.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">Tidak ada data siswa yang masuk sesuai filter.</td></tr>`;
+                return;
+            }
+
+            // Urutkan real-time terbaru di atas
+            records.sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+            records.forEach((r, idx) => {
+                const dateStr = new Date(r.timestamp).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+                let badgeColor = "bg-slate-100 text-slate-700";
+                if(r.category === "Membudaya") badgeColor = "bg-indigo-100 text-indigo-800 font-bold";
+                else if(r.category === "Berkembang") badgeColor = "bg-emerald-100 text-emerald-800";
+                else if(r.category === "Mulai Tumbuh") badgeColor = "bg-amber-100 text-amber-800";
+                else badgeColor = "bg-rose-100 text-rose-800 font-bold";
+
+                let displayScore = (aspectFilter === 'ALL') ? r.totalScore : r.scores[`score${aspectFilter}`];
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition border-b border-slate-100">
+                        <td class="p-4 text-xs text-slate-500 font-medium">${dateStr}</td>
+                        <td class="p-4 font-medium text-slate-900">${r.name}<br><span class="text-xs text-slate-400">NISN: ${r.nisn}</span></td>
+                        <td class="p-4 text-slate-600">${r.class}</td>
+                        <td class="p-4 text-center font-bold text-slate-800">${displayScore}</td>
+                        <td class="p-4 text-center"><span class="px-2.5 py-1 rounded-full text-xs ${badgeColor}">${r.category}</span></td>
+                        <td class="p-4 text-center font-semibold text-rose-600">${r.violationPoints} Poin</td>
+                        <td class="p-4 text-center">
+                            <button onclick="viewDetailTeacher(${idx})" class="px-3 py-1 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg text-xs font-semibold">Detail</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        window.viewDetailTeacher = function(idx) {
+            const r = window.allSubmissions[idx];
+            document.getElementById('modalTitle').innerText = `Detail: ${r.name} (${r.class})`;
+            document.getElementById('modalContent').innerHTML = `
+                <p><strong>Waktu Lapor:</strong> ${new Date(r.timestamp).toLocaleString('id-ID')}</p>
+                <p><strong>Total Skor Keseluruhan:</strong> ${r.totalScore} (${r.category})</p>
+                <p><strong>Poin Pelanggaran Sholat:</strong> <span class="text-rose-600 font-bold">${r.violationPoints} Poin</span></p>
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 mt-2">
+                    <p class="font-semibold mb-1 text-slate-800">Rincian Skor Per Aspek:</p>
+                    <ul class="text-xs space-y-1 text-slate-600">
+                        <li>&bull; Bangun Pagi: ${r.scores.score1}</li>
+                        <li>&bull; Tidur Cepat: ${r.scores.score2}</li>
+                        <li>&bull; Beribadah: ${r.scores.score3}</li>
+                        <li>&bull; Berolahraga: ${r.scores.score4}</li>
+                        <li>&bull; Makan Sehat: ${r.scores.score5}</li>
+                        <li>&bull; Gemar Belajar: ${r.scores.score6}</li>
+                        <li>&bull; Bermasyarakat: ${r.scores.score7}</li>
+                    </ul>
+                </div>
+                <div class="mt-3">
+                    <p class="font-semibold text-slate-800 mb-1">Jurnal Refleksi Bermasyarakat:</p>
+                    <p class="italic bg-emerald-50 text-emerald-900 p-3 rounded-xl border border-emerald-100 text-xs">"${r.reflection}"</p>
+                </div>
+            `;
+            document.getElementById('detailModal').classList.remove('hidden');
+        }
+
+        window.closeModal = function() {
+            document.getElementById('detailModal').classList.add('hidden');
+        }
+
+        // Export Excel Sesuai Filter Guru yang Dipilih
+        window.exportToExcel = function() {
+            const classFilter = document.getElementById('filterClass').value;
+            const aspectFilter = document.getElementById('filterAspect').value;
+            const timeFilter = document.getElementById('filterTime').value;
+
+            let recordsToExport = window.allSubmissions.filter(r => {
+                const matchClass = (classFilter === 'ALL' || r.class === classFilter);
+                let rDate = new Date(r.timestamp);
+                let today = new Date();
+                let isToday = rDate.toDateString() === today.toDateString();
+                let yesterday = new Date();
+                yesterday.setDate(today.getDate() - 1);
+                let isYesterday = rDate.toDateString() === yesterday.toDateString();
+
+                let matchTime = true;
+                if(timeFilter === 'today') matchTime = isToday;
+                else if(timeFilter === 'yesterday') matchTime = isYesterday;
+                else if(timeFilter === 'prev') matchTime = (!isToday && !isYesterday);
+
+                return matchClass && matchTime;
+            });
+
+            if(!recordsToExport || recordsToExport.length === 0) {
+                alert("Tidak ada data untuk diexport sesuai filter yang dipilih!");
+                return;
+            }
+
+            const dataToExport = recordsToExport.map((r, i) => ({
+                No: i + 1,
+                Waktu: new Date(r.timestamp).toLocaleString('id-ID'),
+                Nama: r.name,
+                NISN: r.nisn,
+                Kelas: r.class,
+                "Skor Bangun Pagi": r.scores.score1,
+                "Skor Tidur Cepat": r.scores.score2,
+                "Skor Beribadah": r.scores.score3,
+                "Skor Berolahraga": r.scores.score4,
+                "Skor Makan Sehat": r.scores.score5,
+                "Skor Gemar Belajar": r.scores.score6,
+                "Skor Bermasyarakat": r.scores.score7,
+                "Total Skor": r.totalScore,
+                "Badge Kategori": r.category,
+                "Poin Sholat": r.violationPoints,
+                "Jurnal Refleksi": r.reflection
+            }));
+
+            const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Rekap Filtered 7 KAIH");
+            XLSX.writeFile(workbook, `Rekap_7KAIH_SMAN5GOWA_${classFilter}_Waktu${timeFilter}_${new Date().toISOString().slice(0,10)}.xlsx`);
+        }
+    </script>
+</body>
+</html>
